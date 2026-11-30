@@ -56,3 +56,7 @@ Alle Versionen müssen mit demselben Schlüssel signiert sein, sonst lässt Andr
 | `HB_KEY_PASSWORD` | Passwort des Schlüssels |
 
 Ohne diese Secrets baut GitHub nur eine Test-APK. Ein Release bricht dann bewusst ab. Lokal liest der Build die Werte aus `android/key.properties`, die von Git ignoriert wird.
+
+---
+
+© 2026 Werkbank Südharz · [www.werkbank-suedharz.de](https://www.werkbank-suedharz.de)
