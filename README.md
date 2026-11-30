@@ -38,9 +38,11 @@ flutter build apk --release
 
 ### Neue Version veröffentlichen
 
-1. `version:` in `pubspec.yaml` erhöhen.
-2. Einen Tag setzen und pushen, z. B. `git tag v1.0.1 && git push origin v1.0.1`.
-3. GitHub Actions baut die APK, signiert sie und legt sie als Release ab. Die App findet sie dann von selbst.
+1. `version:` in `pubspec.yaml` erhöhen, z. B. auf `1.0.1+2`.
+2. Die Änderung nach `main` bringen (Pull Request zusammenführen).
+3. GitHub Actions baut die APK, signiert sie und legt sie als Release `v1.0.1` ab, sobald es diese Version noch nicht gibt. Die App findet sie dann von selbst.
+
+Ein Tag `v…` von Hand zu pushen geht weiterhin.
 
 ### Signaturschlüssel
 
