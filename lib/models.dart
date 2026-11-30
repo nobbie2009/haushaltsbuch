@@ -35,6 +35,7 @@ class Entry {
     this.income = false,
     this.person,
     this.settled = false,
+    this.netted = false,
     this.settledAt,
     this.lentHidden = false,
   });
@@ -55,6 +56,9 @@ class Entry {
   String? person;
   bool settled;
 
+  /// Durch Verrechnen erledigt.
+  bool netted;
+
   /// Wann die Auslage als erledigt markiert wurde.
   DateTime? settledAt;
 
@@ -73,6 +77,7 @@ class Entry {
     'income': income,
     if (person != null) 'person': person,
     'settled': settled,
+    if (netted) 'netted': true,
   };
 
   factory Entry.fromJson(Map<String, dynamic> j) => Entry(
@@ -85,6 +90,7 @@ class Entry {
     income: (j['income'] as bool?) ?? false,
     person: j['person'] as String?,
     settled: (j['settled'] as bool?) ?? false,
+    netted: (j['netted'] as bool?) ?? false,
   );
 }
 
@@ -99,6 +105,7 @@ class Debt {
     this.note = '',
     this.splitId,
     this.settled = false,
+    this.netted = false,
     this.settledAt,
   });
 
@@ -112,6 +119,9 @@ class Debt {
   String note;
   String? splitId;
   bool settled;
+
+  /// Durch Verrechnen erledigt.
+  bool netted;
   DateTime? settledAt;
 
   Map<String, dynamic> toJson() => {
@@ -123,6 +133,7 @@ class Debt {
     'note': note,
     if (splitId != null) 'splitId': splitId,
     'settled': settled,
+    if (netted) 'netted': true,
   };
 
   factory Debt.fromJson(Map<String, dynamic> j) => Debt(
@@ -134,6 +145,7 @@ class Debt {
     note: (j['note'] as String?) ?? '',
     splitId: j['splitId'] as String?,
     settled: (j['settled'] as bool?) ?? false,
+    netted: (j['netted'] as bool?) ?? false,
   );
 }
 
@@ -269,6 +281,7 @@ class LentItem {
     required this.settled,
     required this.date,
     required this.toggle,
+    this.netted = false,
     this.settledAt,
     this.remove,
     this.groupLabel,
@@ -279,6 +292,7 @@ class LentItem {
   final double amount;
   final bool owedToMe;
   final bool settled;
+  final bool netted;
   final DateTime date;
   final void Function() toggle;
   final DateTime? settledAt;

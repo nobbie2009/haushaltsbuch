@@ -206,6 +206,7 @@ class AppStore extends ChangeNotifier {
   void toggleEntrySettled(Entry e) {
     e.settled = !e.settled;
     e.settledAt = e.settled ? DateTime.now() : null;
+    e.netted = false;
     _changed();
   }
 
@@ -270,6 +271,7 @@ class AppStore extends ChangeNotifier {
           owedToMe: true,
           settled: e.settled,
           settledAt: e.settledAt,
+          netted: e.netted,
           date: e.date,
           toggle: () => toggleEntrySettled(e),
           remove: e.settled ? () => hideLentEntry(e) : null,
@@ -282,6 +284,7 @@ class AppStore extends ChangeNotifier {
           owedToMe: d.owedToMe,
           settled: d.settled,
           settledAt: d.settledAt,
+          netted: d.netted,
           date: d.date,
           toggle: () => toggleDebt(d),
           remove: _debtGroupSettled(d) ? () => removeDebtGroup(d) : null,
@@ -331,9 +334,86 @@ class AppStore extends ChangeNotifier {
 
   double iOweOpen() => lentItems().where((i) => !i.owedToMe && !i.settled).fold(0.0, (a, i) => a + i.amount);
 
+  // ---------------------------------------------------------------- Verrechnen
+
+  static String _key(String name) => name.trim().toLowerCase();
+
+  /// Offene Beträge mit einer Person: was sie uns schuldet und was wir ihr schulden.
+  (double owedToMe, double iOwe) openWith(String person) {
+    final k = _key(person);
+    var inn = 0.0, out = 0.0;
+    for (final e in entries) {
+      if (e.isLent && !e.settled && _key(e.person!) == k) inn += e.amount;
+    }
+    for (final d in debts) {
+      if (d.settled || _key(d.person) != k) continue;
+      if (d.owedToMe) {
+        inn += d.amount;
+      } else {
+        out += d.amount;
+      }
+    }
+    return (inn, out);
+  }
+
+  /// Personen, bei denen es offene Beträge in beide Richtungen gibt.
+  List<String> nettablePeople() {
+    final names = <String, String>{};
+    for (final e in entries.where((e) => e.isLent && !e.settled)) {
+      names[_key(e.person!)] = e.person!;
+    }
+    for (final d in debts.where((d) => !d.settled)) {
+      names.putIfAbsent(_key(d.person), () => d.person);
+    }
+    return names.values.where((n) {
+      final (a, b) = openWith(n);
+      return a > 0.005 && b > 0.005;
+    }).toList();
+  }
+
+  /// Rechnet alle offenen Beträge mit einer Person gegeneinander auf.
+  /// Alle beteiligten Posten werden als verrechnet erledigt, der Rest bleibt als neuer offener Posten.
+  void netWith(String person) {
+    final (inn, out) = openWith(person);
+    if (inn <= 0.005 || out <= 0.005) return;
+    final k = _key(person);
+    final now = DateTime.now();
+    for (final e in entries) {
+      if (e.isLent && !e.settled && _key(e.person!) == k) {
+        e
+          ..settled = true
+          ..settledAt = now
+          ..netted = true;
+      }
+    }
+    for (final d in debts) {
+      if (!d.settled && _key(d.person) == k) {
+        d
+          ..settled = true
+          ..settledAt = now
+          ..netted = true;
+      }
+    }
+    final rest = ((inn - out) * 100).roundToDouble() / 100;
+    if (rest.abs() > 0.005) {
+      debts.add(
+        Debt(
+          id: newId(),
+          person: person.trim(),
+          amount: rest.abs(),
+          owedToMe: rest > 0,
+          date: dateOnly(now),
+          note: 'Rest nach Verrechnung (${euro(inn)} gegen ${euro(out)})',
+        ),
+      );
+    }
+    _changed();
+  }
+
   void toggleDebt(Debt d) {
     d.settled = !d.settled;
     d.settledAt = d.settled ? DateTime.now() : null;
+    d.netted = false;
     _changed();
   }
 
