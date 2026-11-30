@@ -38,9 +38,11 @@ flutter build apk --release
 
 ### Neue Version veröffentlichen
 
-1. `version:` in `pubspec.yaml` erhöhen.
-2. Einen Tag setzen und pushen, z. B. `git tag v1.0.1 && git push origin v1.0.1`.
-3. GitHub Actions baut die APK, signiert sie und legt sie als Release ab. Die App findet sie dann von selbst.
+1. `version:` in `pubspec.yaml` erhöhen, z. B. auf `1.0.1+2`.
+2. Die Änderung nach `main` bringen (Pull Request zusammenführen).
+3. GitHub Actions baut die APK, signiert sie und legt sie als Release `v1.0.1` ab, sobald es diese Version noch nicht gibt. Die App findet sie dann von selbst.
+
+Ein Tag `v…` von Hand zu pushen geht weiterhin.
 
 ### Signaturschlüssel
 
@@ -54,3 +56,7 @@ Alle Versionen müssen mit demselben Schlüssel signiert sein, sonst lässt Andr
 | `HB_KEY_PASSWORD` | Passwort des Schlüssels |
 
 Ohne diese Secrets baut GitHub nur eine Test-APK. Ein Release bricht dann bewusst ab. Lokal liest der Build die Werte aus `android/key.properties`, die von Git ignoriert wird.
+
+---
+
+© 2026 Werkbank Südharz · [www.werkbank-suedharz.de](https://www.werkbank-suedharz.de)

@@ -13,7 +13,8 @@ val keyProps = Properties().apply {
     val f = rootProject.file("key.properties")
     if (f.exists()) load(FileInputStream(f))
 }
-fun signingValue(prop: String, env: String): String? = keyProps.getProperty(prop) ?: System.getenv(env)
+fun signingValue(prop: String, env: String): String? =
+    (keyProps.getProperty(prop) ?: System.getenv(env))?.trim()?.takeIf { it.isNotEmpty() }
 val releaseStoreFile = signingValue("storeFile", "HB_KEYSTORE_PATH")
 
 android {
@@ -45,8 +46,9 @@ android {
             create("release") {
                 storeFile = file(releaseStoreFile)
                 storePassword = signingValue("storePassword", "HB_KEYSTORE_PASSWORD")
-                keyAlias = signingValue("keyAlias", "HB_KEY_ALIAS")
-                keyPassword = signingValue("keyPassword", "HB_KEY_PASSWORD")
+                // Fehlt der Alias oder das Schlüssel-Passwort, gelten die Werte aus dem Einrichtungsskript.
+                keyAlias = signingValue("keyAlias", "HB_KEY_ALIAS") ?: "haushaltsbuch"
+                keyPassword = signingValue("keyPassword", "HB_KEY_PASSWORD") ?: signingValue("storePassword", "HB_KEYSTORE_PASSWORD")
             }
         }
     }

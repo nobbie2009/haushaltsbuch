@@ -1,10 +1,15 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../backup.dart';
 import '../main.dart';
 import '../theme.dart';
 import '../update.dart';
 import '../widgets.dart';
+
+const copyrightHolder = 'Werkbank Südharz';
+const copyrightWeb = 'www.werkbank-suedharz.de';
+const copyrightUrl = 'https://www.werkbank-suedharz.de';
 
 /// Einstellungen: Darstellung, Version und Updates, Datensicherung.
 class SettingsScreen extends StatefulWidget {
@@ -183,6 +188,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(48)),
               ),
             ],
+          ),
+          const SizedBox(height: 24),
+          Center(
+            child: TextButton(
+              onPressed: () => launchUrl(Uri.parse(copyrightUrl), mode: LaunchMode.externalApplication),
+              child: Text(
+                '© ${DateTime.now().year} $copyrightHolder\n$copyrightWeb',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 13, color: AppColors.muted),
+              ),
+            ),
           ),
         ],
       ),
