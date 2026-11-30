@@ -58,6 +58,7 @@ class LentScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
+          for (final name in store.nettablePeople()) ...[_NetCard(name: name), const SizedBox(height: 12)],
           if (items.isEmpty)
             Text(
               'Noch nichts ausgelegt. Beim Erfassen eines Kassenzettels kannst du „Für jemand anderen ausgelegt“ ankreuzen.',
@@ -74,7 +75,9 @@ class LentScreen extends StatelessWidget {
                       builder: (context) {
                         final it = items[i];
                         final color = it.settled ? AppColors.muted : (it.owedToMe ? AppColors.text : debtColor);
-                        final status = it.settled
+                        final status = it.netted
+                            ? 'verrechnet'
+                            : it.settled
                             ? (it.owedToMe ? 'zurückbekommen' : 'bezahlt')
                             : (it.owedToMe ? 'schuldet dir' : 'du schuldest');
                         return Padding(
@@ -116,12 +119,15 @@ class LentScreen extends StatelessWidget {
                               Column(
                                 crossAxisAlignment: CrossAxisAlignment.end,
                                 children: [
-                                  it.settled
-                                      ? OutlinedButton(onPressed: it.toggle, child: const Text('Wieder offen'))
-                                      : FilledButton(
-                                          onPressed: it.toggle,
-                                          child: Text(it.owedToMe ? 'Erledigt' : 'Bezahlt'),
-                                        ),
+                                  if (it.netted)
+                                    const SizedBox.shrink()
+                                  else if (it.settled)
+                                    OutlinedButton(onPressed: it.toggle, child: const Text('Wieder offen'))
+                                  else
+                                    FilledButton(
+                                      onPressed: it.toggle,
+                                      child: Text(it.owedToMe ? 'Erledigt' : 'Bezahlt'),
+                                    ),
                                   if (it.remove != null)
                                     TextButton.icon(
                                       onPressed: () async {
@@ -153,6 +159,59 @@ class LentScreen extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Hinweis, dass man offene Beträge mit einer Person verrechnen kann.
+class _NetCard extends StatelessWidget {
+  const _NetCard({required this.name});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) {
+    final store = StoreScope.of(context);
+    final (inn, out) = store.openWith(name);
+    final rest = inn - out;
+    final restText = rest.abs() < 0.005
+        ? 'Danach ist alles ausgeglichen.'
+        : (rest > 0
+              ? 'Danach schuldet $name dir noch ${euro(rest)}.'
+              : 'Danach schuldest du $name noch ${euro(-rest)}.');
+    return Card(
+      color: AppColors.okBg,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Mit $name verrechnen?',
+              style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.okFg),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              '$name schuldet dir ${euro(inn)}, du schuldest $name ${euro(out)}. $restText',
+              style: TextStyle(color: AppColors.okFg),
+            ),
+            const SizedBox(height: 10),
+            FilledButton.icon(
+              onPressed: () async {
+                final ok = await confirm(
+                  context,
+                  'Mit $name verrechnen?',
+                  'Alle offenen Posten mit $name werden als verrechnet erledigt. $restText',
+                  yes: 'Verrechnen',
+                );
+                if (ok) store.netWith(name);
+              },
+              icon: const Icon(Icons.compare_arrows),
+              label: const Text('Verrechnen'),
+            ),
+          ],
+        ),
       ),
     );
   }

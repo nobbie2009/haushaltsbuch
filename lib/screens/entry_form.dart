@@ -23,6 +23,7 @@ class _EntryFormState extends State<EntryForm> {
   late DateTime _date;
   late String _category;
   late bool _lent;
+  bool _net = true;
   final _amount = TextEditingController();
   final _shop = TextEditingController();
   final _note = TextEditingController();
@@ -105,6 +106,7 @@ class _EntryFormState extends State<EntryForm> {
       lentHidden: lent && old != null && old.isLent ? old.lentHidden : false,
     );
     store.replaceEntry(e);
+    if (lent && _net && store.openWith(e.person!).$2 > 0.005) store.netWith(e.person!);
     Navigator.pop(context, e);
   }
 
@@ -249,6 +251,17 @@ class _EntryFormState extends State<EntryForm> {
                         controller: _person,
                         textCapitalization: TextCapitalization.words,
                         decoration: const InputDecoration(labelText: 'Für wen?', hintText: 'z. B. Frau Krause'),
+                        onChanged: (_) => setState(() {}),
+                      ),
+                    ),
+                  if (_lent && store.openWith(_person.text).$2 > 0.005)
+                    CheckboxListTile(
+                      value: _net,
+                      onChanged: (v) => setState(() => _net = v ?? false),
+                      controlAffinity: ListTileControlAffinity.leading,
+                      title: const Text('Mit meiner Schuld verrechnen'),
+                      subtitle: Text(
+                        'Du schuldest ${_person.text.trim()} noch ${euro(store.openWith(_person.text).$2)}.',
                       ),
                     ),
                 ],

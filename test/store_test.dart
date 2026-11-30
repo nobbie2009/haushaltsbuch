@@ -198,4 +198,32 @@ void main() {
     expect(b.themeSeed, 0xFF1D4ED8);
     expect(b.themeMode, 'dark');
   });
+
+  test('Verrechnen: Schuld und Auslage bei derselben Person', () {
+    final s = AppStore();
+    s.debts.add(Debt(id: 'd', person: 'Familie Weber', amount: 50, owedToMe: false, date: DateTime(2026, 11, 1)));
+    s.addEntry(
+      Entry(
+        id: 'e',
+        date: DateTime(2026, 11, 5),
+        shop: 'Kino',
+        category: s.categories.first.id,
+        amount: 20,
+        person: 'familie weber',
+      ),
+    );
+    expect(s.nettablePeople().length, 1);
+    final (inn, out) = s.openWith('Familie Weber');
+    expect(inn, 20);
+    expect(out, 50);
+    s.netWith('Familie Weber');
+    expect(s.nettablePeople(), isEmpty);
+    expect(s.entries.single.settled, isTrue);
+    expect(s.entries.single.netted, isTrue);
+    final rest = s.debts.where((d) => !d.settled).single;
+    expect(rest.owedToMe, isFalse);
+    expect(rest.amount, 30);
+    expect(s.iOweOpen(), 30);
+    expect(s.owedToMeOpen(), 0);
+  });
 }
