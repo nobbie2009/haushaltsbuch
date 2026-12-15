@@ -1,7 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:haushaltsbuch/main.dart';
 import 'package:haushaltsbuch/store.dart';
+import 'package:haushaltsbuch/sync/sync_service.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'fakes.dart';
 
 void main() {
   testWidgets('Kassenzettel erfassen erscheint in der Übersicht', (tester) async {
@@ -45,5 +50,20 @@ void main() {
     await tester.tap(find.text('Hell'));
     await tester.pumpAndSettle();
     expect(store.themeMode, 'light');
+  });
+
+  testWidgets('Gemeinsames Buch lässt sich aus den Einstellungen öffnen', (tester) async {
+    tester.view.physicalSize = const Size(1200, 4000);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    final store = AppStore();
+    final sync = SyncService(store: store, dir: Directory.systemTemp, auth: FakeAuth(), remote: FakeRemote());
+    await tester.pumpWidget(HaushaltsbuchApp(store: store, sync: sync, checkUpdates: false));
+    await tester.tap(find.byTooltip('Einstellungen'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Gemeinsames Buch einrichten'));
+    await tester.pumpAndSettle();
+    expect(find.text('Neues gemeinsames Buch anlegen'), findsOneWidget);
+    expect(find.text('Einem gemeinsamen Buch beitreten'), findsOneWidget);
   });
 }

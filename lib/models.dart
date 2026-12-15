@@ -78,6 +78,8 @@ class Entry {
     if (person != null) 'person': person,
     'settled': settled,
     if (netted) 'netted': true,
+    if (settledAt != null) 'settledAt': settledAt!.toIso8601String(),
+    if (lentHidden) 'lentHidden': true,
   };
 
   factory Entry.fromJson(Map<String, dynamic> j) => Entry(
@@ -91,6 +93,8 @@ class Entry {
     person: j['person'] as String?,
     settled: (j['settled'] as bool?) ?? false,
     netted: (j['netted'] as bool?) ?? false,
+    settledAt: DateTime.tryParse('${j['settledAt'] ?? ''}'),
+    lentHidden: (j['lentHidden'] as bool?) ?? false,
   );
 }
 
@@ -134,6 +138,7 @@ class Debt {
     if (splitId != null) 'splitId': splitId,
     'settled': settled,
     if (netted) 'netted': true,
+    if (settledAt != null) 'settledAt': settledAt!.toIso8601String(),
   };
 
   factory Debt.fromJson(Map<String, dynamic> j) => Debt(
@@ -146,6 +151,7 @@ class Debt {
     splitId: j['splitId'] as String?,
     settled: (j['settled'] as bool?) ?? false,
     netted: (j['netted'] as bool?) ?? false,
+    settledAt: DateTime.tryParse('${j['settledAt'] ?? ''}'),
   );
 }
 

@@ -86,6 +86,16 @@ class AppStore extends ChangeNotifier {
     if (j is! Map || j['app'] != 'haushaltsbuch') {
       throw const FormatException('Das ist keine Sicherung des Haushaltsbuchs.');
     }
+    _loadData(j);
+    final st = j['settings'];
+    if (st is Map) {
+      themeSeed = (st['themeSeed'] as num?)?.toInt() ?? themeSeed;
+      themeMode = (st['themeMode'] as String?) ?? themeMode;
+    }
+    if (save) _changed();
+  }
+
+  void _loadData(Map j) {
     List<T> list<T>(String key, T Function(Map<String, dynamic>) f) =>
         ((j[key] as List?) ?? const []).map((e) => f(Map<String, dynamic>.from(e as Map))).toList();
     final c = list('categories', ExpenseCategory.fromJson);
@@ -100,18 +110,22 @@ class AppStore extends ChangeNotifier {
     households = h.isEmpty ? [Household(id: 'h-wir', name: 'Wir', me: true)] : h;
     people = p;
     splits = s;
-    final st = j['settings'];
-    if (st is Map) {
-      themeSeed = (st['themeSeed'] as num?)?.toInt() ?? themeSeed;
-      themeMode = (st['themeMode'] as String?) ?? themeMode;
-    }
-    if (save) _changed();
   }
+
+  /// Übernimmt Daten aus dem Abgleich mit dem gemeinsamen Buch. Einstellungen wie das Farbschema bleiben.
+  void applySyncedData(Map<String, dynamic> data) {
+    _loadData(data);
+    _changed();
+  }
+
+  /// Zählt jede Änderung mit. Der Abgleich erkennt daran, ob sich zwischendurch etwas getan hat.
+  int revision = 0;
 
   Future<void>? _pending;
   bool _dirty = false;
 
   void _changed() {
+    revision++;
     notifyListeners();
     _scheduleSave();
   }
