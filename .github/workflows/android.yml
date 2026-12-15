@@ -39,11 +39,19 @@ jobs:
       - name: Signaturschlüssel bereitstellen
         env:
           HB_KEYSTORE_BASE64: ${{ secrets.HB_KEYSTORE_BASE64 }}
+          HB_KEYSTORE_PASSWORD: ${{ secrets.HB_KEYSTORE_PASSWORD }}
         run: |
           if [ -n "$HB_KEYSTORE_BASE64" ]; then
             echo "$HB_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
             echo "HB_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
             echo "Eigener Signaturschlüssel wird verwendet."
+            # Der SHA-1-Fingerabdruck ist öffentlich und wird für die Google-Anmeldung gebraucht
+            # (Google Cloud Console › Anmeldedaten › OAuth-Client für Android).
+            SHA1=$(keytool -list -v -keystore "$RUNNER_TEMP/release.jks" -storepass "$HB_KEYSTORE_PASSWORD" 2>/dev/null | grep -m1 'SHA1:' | sed -E 's/.*SHA1: *//' || true)
+            if [ -n "$SHA1" ]; then
+              echo "SHA-1 des Signaturschlüssels: $SHA1"
+              echo "### SHA-1 für Google Cloud (Android-Client): \`$SHA1\`" >> "$GITHUB_STEP_SUMMARY"
+            fi
           elif [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             echo "::error::Für ein Release fehlt das Secret HB_KEYSTORE_BASE64. Ohne denselben Schlüssel lassen sich Updates nicht installieren."
             exit 1
@@ -75,7 +83,8 @@ jobs:
           HB_KEY_ALIAS: ${{ secrets.HB_KEY_ALIAS }}
           HB_KEY_PASSWORD: ${{ secrets.HB_KEY_PASSWORD }}
         run: |
-          flutter build apk --release --build-name="$BUILD_NAME" --build-number="${{ github.run_number }}"
+          flutter build apk --release --build-name="$BUILD_NAME" --build-number="${{ github.run_number }}" \
+            --dart-define=HB_GOOGLE_WEB_CLIENT_ID=${{ vars.HB_GOOGLE_WEB_CLIENT_ID }}
           cp build/app/outputs/flutter-apk/app-release.apk haushaltsbuch.apk
 
       - name: APK zum Herunterladen ablegen

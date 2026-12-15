@@ -9,6 +9,8 @@ import 'screens/lent_screen.dart';
 import 'screens/overview_screen.dart';
 import 'screens/stats_screen.dart';
 import 'store.dart';
+import 'sync/google_auth.dart';
+import 'sync/sync_service.dart';
 import 'theme.dart';
 import 'update.dart';
 
@@ -17,7 +19,22 @@ Future<void> main() async {
   await initializeDateFormatting('de_DE');
   final dir = await getApplicationDocumentsDirectory();
   final store = await AppStore.open(File('${dir.path}/haushaltsbuch.json'));
-  runApp(HaushaltsbuchApp(store: store));
+  final sync = SyncService(store: store, dir: dir, auth: GoogleAuth());
+  runApp(HaushaltsbuchApp(store: store, sync: sync, checkUpdates: !Platform.isIOS));
+  // Der Abgleich startet im Hintergrund, die App ist sofort bedienbar.
+  sync.start();
+}
+
+/// Macht den Abgleich (gemeinsames Buch) überall erreichbar. Null in Tests.
+class SyncScope extends InheritedWidget {
+  const SyncScope({super.key, required this.sync, required super.child});
+
+  final SyncService? sync;
+
+  static SyncService? of(BuildContext context) => context.dependOnInheritedWidgetOfExactType<SyncScope>()?.sync;
+
+  @override
+  bool updateShouldNotify(SyncScope oldWidget) => sync != oldWidget.sync;
 }
 
 /// Macht die Daten überall in der App verfügbar.
@@ -28,37 +45,41 @@ class StoreScope extends InheritedNotifier<AppStore> {
 }
 
 class HaushaltsbuchApp extends StatelessWidget {
-  const HaushaltsbuchApp({super.key, required this.store, this.checkUpdates = true});
+  const HaushaltsbuchApp({super.key, required this.store, this.sync, this.checkUpdates = true});
 
   final AppStore store;
+  final SyncService? sync;
   final bool checkUpdates;
 
   @override
   Widget build(BuildContext context) {
-    return StoreScope(
-      store: store,
-      child: ListenableBuilder(
-        listenable: store,
-        builder: (context, _) => MaterialApp(
-          title: 'Haushaltsbuch',
-          debugShowCheckedModeBanner: false,
-          locale: const Locale('de', 'DE'),
-          supportedLocales: const [Locale('de', 'DE')],
-          localizationsDelegates: GlobalMaterialLocalizations.delegates,
-          theme: buildTheme(store.themeSeed, Brightness.light),
-          darkTheme: buildTheme(store.themeSeed, Brightness.dark),
-          themeMode: switch (store.themeMode) {
-            'light' => ThemeMode.light,
-            'dark' => ThemeMode.dark,
-            _ => ThemeMode.system,
-          },
-          builder: (context, child) {
-            final theme = Theme.of(context);
-            AppColors.dark = theme.brightness == Brightness.dark;
-            AppColors.brand = theme.colorScheme.primary;
-            return child!;
-          },
-          home: HomeShell(checkUpdates: checkUpdates),
+    return SyncScope(
+      sync: sync,
+      child: StoreScope(
+        store: store,
+        child: ListenableBuilder(
+          listenable: store,
+          builder: (context, _) => MaterialApp(
+            title: 'Haushaltsbuch',
+            debugShowCheckedModeBanner: false,
+            locale: const Locale('de', 'DE'),
+            supportedLocales: const [Locale('de', 'DE')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+            theme: buildTheme(store.themeSeed, Brightness.light),
+            darkTheme: buildTheme(store.themeSeed, Brightness.dark),
+            themeMode: switch (store.themeMode) {
+              'light' => ThemeMode.light,
+              'dark' => ThemeMode.dark,
+              _ => ThemeMode.system,
+            },
+            builder: (context, child) {
+              final theme = Theme.of(context);
+              AppColors.dark = theme.brightness == Brightness.dark;
+              AppColors.brand = theme.colorScheme.primary;
+              return child!;
+            },
+            home: HomeShell(checkUpdates: checkUpdates),
+          ),
         ),
       ),
     );
@@ -76,13 +97,22 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _tab = 0;
+  AppLifecycleListener? _lifecycle;
 
   @override
   void initState() {
     super.initState();
+    // Beim Zurückkehren in die App gleich nach Neuem im gemeinsamen Buch schauen.
+    _lifecycle = AppLifecycleListener(onResume: () => SyncScope.of(context)?.sync());
     if (widget.checkUpdates) {
       WidgetsBinding.instance.addPostFrameCallback((_) => checkForUpdate(context, silent: true));
     }
+  }
+
+  @override
+  void dispose() {
+    _lifecycle?.dispose();
+    super.dispose();
   }
 
   @override
